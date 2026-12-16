@@ -8,6 +8,7 @@ module tb_alu16;
         reg [15:0] exp_sha;
         reg [15:0] exp_shb;
         reg [15:0] exp_xor;
+        integer errors;
 
         alu16 dut (
     .a(a),
@@ -31,6 +32,8 @@ module tb_alu16;
                 a = 16'hF0F0;
                 b = 16'hFF00;
                 select = 7'b0001111;
+                errors = 0;
+
                 
                 #10;
                 exp_and = select[3] ? (a & b) : 16'h0000;
@@ -43,25 +46,35 @@ module tb_alu16;
 
 
                 
-            if (and_out !== exp_and)
+            if (and_out !== exp_and) begin
                 $display("FAIL: and_out = %h, expected %h", and_out, exp_and);
+                errors = errors + 1;
+            end
             else
                 $display("PASS and_out");
 
-            if (xor_out !== exp_xor)
+            if (xor_out !== exp_xor) begin
                 $display("FAIL: xor_out = %h, expected %h", xor_out, exp_xor);
+                errors = errors + 1;
+            end
             else
                 $display("PASS xor_out");
 
-            if (shifta !== exp_sha)
+            if (shifta !== exp_sha) begin
                 $display("FAIL: shifta = %h, expected %h", shifta, exp_sha);
+                errors = errors + 1;
+            end
             else
                 $display("PASS shifta");
 
-            if (shiftb !== exp_shb)
+            if (shiftb !== exp_shb) begin
                 $display("FAIL: shiftb = %h, expected %h", shiftb, exp_shb);
+                errors = errors + 1;
+            end
             else
                 $display("PASS shiftb");
+
+            $display("Done: %0d errors", errors);    
 
             $finish;
 
