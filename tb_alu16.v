@@ -8,7 +8,26 @@ module tb_alu16;
         reg [15:0] exp_sha;
         reg [15:0] exp_shb;
         reg [15:0] exp_xor;
+        reg [15:0] exp_sum;
+        reg [15:0] exp_diff;
         integer errors;
+
+
+        task check16;
+             input [15:0] got;
+             input [15:0] exp;          
+             input [8*10:1] name;      
+             begin
+                if (got !== exp) begin
+                        $display("FAIL: got = %h, expected %h, name = %s", got, exp, name );
+                        errors = errors + 1;
+                end
+
+                else 
+                        $display("pass %s",name);
+        
+             end
+endtask
 
         alu16 dut (
     .a(a),
@@ -25,13 +44,12 @@ module tb_alu16;
     .sub_ovf(sub_ovf)
 );
 
-
         initial begin
                 $dumpfile("dump.vcd");
                 $dumpvars(0, tb_alu16);
-                a = 16'hF0F0;
-                b = 16'hFF00;
-                select = 7'b0001111;
+                a = 16'h0005;
+                b = 16'h0003;
+                select = 7'b1111111;
                 errors = 0;
 
                 
@@ -40,39 +58,21 @@ module tb_alu16;
                 exp_sha = select[1] ? (a << 1) : 16'h0000;
                 exp_shb = select[0] ? (b << 1) : 16'h0000;
                 exp_xor = select[2] ? (a ^ b) : 16'h0000;
+                exp_sum = select[6] ? (a + b) : 16'h0000;
+                exp_diff = select[5] ? (a - b) : 16'h0000;
 
-                    
+                check16(and_out, exp_and, "and_out");
+                check16(xor_out, exp_xor, "xor_out");
+                check16(shifta,  exp_sha, "shifta");
+                check16(shiftb,  exp_shb, "shiftb");
+                check16(sum,  exp_sum,  "sum");
+                check16(diff, exp_diff, "diff");
+  
 
 
 
                 
-            if (and_out !== exp_and) begin
-                $display("FAIL: and_out = %h, expected %h", and_out, exp_and);
-                errors = errors + 1;
-            end
-            else
-                $display("PASS and_out");
-
-            if (xor_out !== exp_xor) begin
-                $display("FAIL: xor_out = %h, expected %h", xor_out, exp_xor);
-                errors = errors + 1;
-            end
-            else
-                $display("PASS xor_out");
-
-            if (shifta !== exp_sha) begin
-                $display("FAIL: shifta = %h, expected %h", shifta, exp_sha);
-                errors = errors + 1;
-            end
-            else
-                $display("PASS shifta");
-
-            if (shiftb !== exp_shb) begin
-                $display("FAIL: shiftb = %h, expected %h", shiftb, exp_shb);
-                errors = errors + 1;
-            end
-            else
-                $display("PASS shiftb");
+             
 
             $display("Done: %0d errors", errors);    
 
