@@ -10,6 +10,7 @@ module tb_alu16;
         reg [15:0] exp_xor;
         reg [15:0] exp_sum;
         reg [15:0] exp_diff;
+        reg [1:0] exp_comp;
         integer errors;
 
 
@@ -47,8 +48,8 @@ endtask
         initial begin
                 $dumpfile("dump.vcd");
                 $dumpvars(0, tb_alu16);
-                a = 16'h0005;
-                b = 16'h0003;
+                a = 16'd5;
+                b = 16'd2;
                 select = 7'b1111111;
                 errors = 0;
 
@@ -60,6 +61,22 @@ endtask
                 exp_xor = select[2] ? (a ^ b) : 16'h0000;
                 exp_sum = select[6] ? (a + b) : 16'h0000;
                 exp_diff = select[5] ? (a - b) : 16'h0000;
+                if (($signed(a) < $signed(b)) & (select[4] == 1) ) begin
+                        exp_comp = 2'b01;
+                        
+                end
+
+                else if (($signed(a) > $signed(b)) & (select[4] == 1) ) begin
+                        exp_comp = 2'b10;        
+                end
+                else if (($signed(a) == $signed(b)) & (select[4] == 1) ) begin
+                        exp_comp = 2'b11;        
+                end
+                else begin
+                        exp_comp = 2'b00;
+                end
+
+
 
                 check16(and_out, exp_and, "and_out");
                 check16(xor_out, exp_xor, "xor_out");
@@ -67,12 +84,13 @@ endtask
                 check16(shiftb,  exp_shb, "shiftb");
                 check16(sum,  exp_sum,  "sum");
                 check16(diff, exp_diff, "diff");
+                check16(comp, exp_comp, "comp");
   
 
 
 
                 
-             
+            
 
             $display("Done: %0d errors", errors);    
 
