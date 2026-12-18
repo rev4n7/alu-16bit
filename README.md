@@ -1,6 +1,6 @@
 # 16-bit Parallel ALU (Verilog)
 
-A 16-bit ALU with seven operations. Unlike a typical ALU, which runs one operation chosen by an opcode, every operation here has its own enable bit and its own output, so several results come out of the same inputs in one step.
+A 16-bit ALU with seven operations. Unlike a typical ALU, which outputs one result chosen by an opcode, every operation here has its own enable bit and its own output, so several results come out of the same inputs in one step.
 
 ![ALU design](images/alu16_design.png)
 
@@ -54,9 +54,9 @@ The comparison is signed.
 
 ## Design decisions
 
-**16 bits.** Wide enough to be a realistic datapath. The catch: with 2³² input pairs per operation, exhaustive testing isn't possible, so verification uses corner cases plus random inputs.
+**16 bits.** Wide enough to be a realistic datapath. The catch: with 2³² input pairs per operation, exhaustive testing isn't practical in simulation, so verification uses corner cases plus random inputs.
 
-**Parallel outputs instead of an opcode and one result.** Several results come out of the same inputs in one step, for example subtract and compare together. A single operation is not faster than in a normal ALU; the gain is getting several results at once. The cost is more output wires and a bigger testbench, since every combination of select bits has to be checked.
+**Parallel outputs instead of an opcode and one result.** Several results come out of the same inputs in one step, for example subtract and compare together. A single operation is not faster than in a normal ALU; the gain is getting several results at once. The cost is more output wires and a bigger testbench, since combinations of select bits need checking too.
 
 **Select gates the inputs of the expensive units.** For add and subtract, the inputs are ANDed with a mask made from the enable bit (`{16{select[i]}}`). When a unit is off, its inputs sit at 0 and its carry chain stops switching (operand isolation). The cheap units (AND, XOR, shifts) gate the output instead, because masking their inputs would cost as many gates as the unit itself. The power saving is reasoned, not measured: measuring it needs synthesis and power tools.
 
@@ -68,7 +68,7 @@ The comparison is signed.
 - Add overflows when `a` and `b` have the **same** sign and the result's sign differs.
 - Subtract overflows when `a` and `b` have **different** signs and the result's sign differs from `a`'s.
 
-**Overflow is flagged, not corrected.** The true answer doesn't fit in 16 bits, so the output is the wrapped value and the flag tells the user not to trust it.
+**Overflow is flagged, not corrected.** The true answer doesn't fit in the signed 16-bit range, so the output is the wrapped value and the flag tells the user not to trust it.
 
 **Shift by a fixed 1, of `a` or `b`.** A fixed shift is just rewiring, with no gates (visible in the schematic). Two enable bits let the user shift either input, or both.
 
@@ -78,7 +78,7 @@ The comparison is signed.
 
 `tb_alu16.v` is a self-checking testbench. For every test it sets `a`, `b` and `select`, waits, computes the expected value of all 9 outputs, and compares.
 
-The expected values are computed **independently** of the RTL, so a bug in the design can't be copied into the check:
+The expected values don't reuse the RTL's logic, so a bug in the design is unlikely to be repeated in the check:
 - compare uses `$signed(a) < $signed(b)` instead of the sign-XOR-overflow formula
 - overflow uses 32-bit integer arithmetic and checks whether the true result fits in -32768..32767, instead of the sign-bit rules
 - every expected value follows the enable rule: the operation's result if its bit is on, 0 if it's off
@@ -90,7 +90,7 @@ The expected values are computed **independently** of the RTL, so a bug in the d
 | Random `a`, `b` and `select` | 500 | 4500 |
 | **Total** | **528** | **4752, 0 errors** |
 
-Random `select` values cover partial combinations, such as compare on with subtract off.
+Random `select` values cover partial combinations, such as compare on with subtract off. The 500 random tests hit 124 of the 128 possible select patterns.
 
 ### Testing the testbench
 
@@ -116,7 +116,7 @@ All three were caught.
 - **Testbench expected `xxxx`.** Two expected values were declared but never assigned. Using `!==` instead of `!=` caught it; with `!=` the comparison against `x` would have silently passed.
 - **Check counter.** The counter was first inside the fail branch and later counted only passes, so "0 errors" didn't prove tests had run. It now counts every check.
 
-**Note:** `sub_ovf` uses an unsized `0` in `? overflow : 0`, so Yosys draws a 32-bit mux before trimming it to 1 bit (visible as `$40` in the schematic). Functionally harmless.
+**Note:** `sub_ovf` uses an unsized `0` in `? overflow : 0`, so Yosys builds a 32-bit mux (`$40` in the schematic) and only bit 0 reaches `sub_ovf`. Functionally harmless.
 
 ---
 
